@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cederberg Trip Spending</title>
+<meta name="theme-color" content="#2f5233">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trip Spend">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* VOICE everyday travel tool, used one-handed at a petrol station
+   IDEA a road-trip logbook: spend pinned to the route, stop by stop
+   PICTURE the route as a vertical line of stops; the summary's category bars
+   COLOUR white ground, deep fynbos green band and buttons, Wolfberg sandstone accent, sky blue, protea berry
+   TYPE Barlow Semi Condensed (road-sign lettering) + Barlow
+   LAYOUT compact band with the total over a Wolfberg Arch scene, sticky tabs (Summary, Itinerary, Log), fixed add bar */
+:root{--bg:#ffffff;--ink:#1b241a;--muted:#5e6a5c;--line:#dfe6da;--panel:#f3f7f0;--band:#2f5233;--band2:#5d8456;--band-ink:#f6faf2;--accent:#3f7a3a;--sand:#c4552a;--far:#6f9468;--mid:#3f633d;--near:#1f3a1f;--glow:rgba(250,205,130,.6);--petrol:#c4552a;--groceries:#4d7a36;--meals:#a3385d;--tours:#2a6f97;--shopping:#7a5aa6;--other:#857d72;--btn:#2f5233;--btn-ink:#ffffff;--danger:#b3261e}
+:root[data-theme=dark]{--bg:#111711;--ink:#e9efe6;--muted:#a3b0a0;--line:#2d3a2c;--panel:#192119;--band:#17301b;--band2:#2f4f2f;--accent:#8cc57f;--sand:#e58457;--far:#3f5d3e;--mid:#2b462b;--near:#0f1e10;--glow:rgba(246,180,110,.32);--petrol:#e58457;--groceries:#8bbb6c;--meals:#de7fa0;--tours:#6fb2d9;--shopping:#b39be0;--other:#a9a196;--btn:#cfe3c3;--btn-ink:#111711;--danger:#f2867c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111711;--ink:#e9efe6;--muted:#a3b0a0;--line:#2d3a2c;--panel:#192119;--band:#17301b;--band2:#2f4f2f;--accent:#8cc57f;--sand:#e58457;--far:#3f5d3e;--mid:#2b462b;--near:#0f1e10;--glow:rgba(246,180,110,.32);--petrol:#e58457;--groceries:#8bbb6c;--meals:#de7fa0;--tours:#6fb2d9;--shopping:#b39be0;--other:#a9a196;--btn:#cfe3c3;--btn-ink:#111711;--danger:#f2867c}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+h1,h2,.total,.stop-name,.day-date,.kpi b,.tab{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;letter-spacing:-.01em}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:1000px;margin:0 auto;padding-inline:max(16px,4vw)}
+.band{background:linear-gradient(var(--band) 0,var(--band) 50%,var(--band2) 100%);color:var(--band-ink);padding-top:18px}
+.scene{position:relative;height:clamp(124px,15vw,170px);margin-top:6px}
+.scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+h1{margin:0;font-size:20px;line-height:1.1;font-weight:600}
+.total{font-size:clamp(44px,12vw,64px);font-weight:700;line-height:1;white-space:nowrap;margin-top:8px}
+.total-sub{font-size:15px;opacity:.9;margin-top:4px}
+.sync{margin:12px 0 0;font-size:14px;display:flex;gap:8px;align-items:center}
+.sync::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;opacity:.9;flex:none}
+.sync.warn::before{background:#ffd27a;opacity:1}
+.tabs{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex}
+.tab{flex:1;max-width:200px;background:none;border:0;border-bottom:3px solid transparent;padding:14px 8px 11px;font-size:18px;font-weight:600;color:var(--muted);cursor:pointer;min-height:48px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.panel{padding-block:24px 8px}
+h2{font-size:22px;font-weight:600;margin:0 0 12px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:28px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.kpi b{display:block;font-size:26px;font-weight:600;white-space:nowrap;line-height:1.1}
+.kpi span{font-size:14px;color:var(--muted)}
+@media (min-width:760px){.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px}}
+.cols section{margin-bottom:28px}
+.cats{display:grid;gap:4px}
+.cat-row{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:8px 10px;cursor:pointer;min-height:44px}
+.cat-row:hover{background:var(--panel)}
+.sw{width:14px;height:14px;border-radius:4px;display:inline-block;flex:none}
+.cat-pct{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.cat-amt{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right;min-width:6.5em}
+.cat-track{grid-column:2/-1;height:6px;border-radius:3px;background:var(--panel);overflow:hidden}
+.cat-track span{display:block;height:100%}
+.note{font-size:14px;color:var(--muted);margin:10px 10px 0}
+.pay-cash{background:color-mix(in srgb,var(--accent) 30%,var(--bg))}
+.pay-debit{background:color-mix(in srgb,var(--accent) 65%,var(--bg))}
+.pay-credit{background:color-mix(in srgb,var(--accent) 70%,var(--ink))}
+.pay-none{background:repeating-linear-gradient(45deg,var(--line) 0 3px,var(--bg) 3px 6px)}
+.pay-split{display:flex;height:14px;border-radius:7px;overflow:hidden;border:1px solid var(--line);margin:4px 10px 8px;background:var(--panel)}
+.pay-split i{display:block;height:100%}
+.route{list-style:none;margin:0;padding:0;position:relative}
+.route::before{content:"";position:absolute;left:7px;top:14px;bottom:14px;width:2px;background:var(--line)}
+.stop{position:relative;padding:0 0 22px 32px}
+.pin{position:absolute;left:0;top:6px;width:16px;height:16px;border-radius:50%;background:var(--bg);border:2px solid var(--line)}
+.stop.has .pin{border-color:var(--accent)}
+.stop.here .pin{background:var(--sand);border-color:var(--sand);box-shadow:0 0 0 4px color-mix(in srgb,var(--sand) 25%,transparent)}
+.stop-line{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap}
+.stop-name{font-size:21px;font-weight:600}
+.stop-when{font-size:14px;color:var(--muted);flex:1}
+.stop-amt{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stop-sub{font-size:14px;color:var(--muted)}
+.track{height:10px;border-radius:5px;background:var(--panel);margin:6px 0 4px;overflow:hidden;border:1px solid var(--line)}
+.fill{display:flex;height:100%}
+.fill i{display:block;height:100%}
+.days{margin-top:6px}
+.dr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.dr.now{background:color-mix(in srgb,var(--accent) 12%,transparent);margin-inline:-8px;padding-inline:8px;border-radius:8px}
+.dr-date{font-size:14px;color:var(--muted)}
+.dr-route{font-weight:600}
+.dr-notes{grid-column:1/-1;font-size:15px;color:var(--muted)}
+.dr-amt{grid-row:1/3;grid-column:2;align-self:center;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dr-amt.zero{color:var(--muted);font-weight:400}
+.extra{display:flex;justify-content:space-between;padding:10px 0 10px 32px;color:var(--muted)}
+.log-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.link{background:none;border:0;text-decoration:underline;cursor:pointer;padding:8px 0;font-size:15px}
+.day{display:flex;gap:10px;align-items:baseline;padding:16px 0 6px;border-bottom:1px solid var(--line)}
+.day-date{font-weight:600;font-size:18px;white-space:nowrap}
+.day-route{color:var(--muted);font-size:14px;flex:1}
+.day-amt{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.item{display:flex;width:100%;gap:12px;align-items:center;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 2px;text-align:left;cursor:pointer;min-height:56px}
+.item:hover{background:var(--panel)}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.item-main{flex:1;display:flex;flex-direction:column}
+.item-desc{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item-cat{font-size:14px;color:var(--muted)}
+.item-amt{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);padding:20px 0}
+.backup{margin-top:36px;padding-top:24px;border-top:1px solid var(--line)}
+.backup .note{margin:0 0 12px}
+.backup-row{display:flex;flex-wrap:wrap;gap:8px}
+.ghost{display:inline-flex;align-items:center;background:none;border:1.5px solid var(--line);border-radius:10px;padding:10px 16px;font-weight:600;font-size:15px;cursor:pointer;min-height:44px;color:var(--ink)}
+.ghost:hover{background:var(--panel)}
+.addbar{position:fixed;left:0;right:0;bottom:0;padding:12px max(16px,4vw) calc(12px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--bg) 92%,transparent);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5}
+.primary{background:var(--btn);color:var(--btn-ink);border:0;border-radius:12px;padding:14px 24px;font-weight:600;font-size:17px;cursor:pointer;min-height:50px}
+.addbar .primary{width:100%;max-width:520px}
+.primary:active{transform:translateY(1px)}
+dialog{border:0;padding:0;width:100%;max-width:520px;margin:auto auto 0;border-radius:18px 18px 0 0;background:var(--bg);color:var(--ink);max-height:92svh}
+dialog::backdrop{background:rgba(20,15,10,.5)}
+@media (min-width:600px){dialog{margin:auto;border-radius:18px}}
+form{padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));display:grid;gap:6px}
+.sheet-head{display:flex;justify-content:space-between;align-items:center}
+.sheet-head h2{margin:0}
+.x{background:none;border:0;font-size:28px;line-height:1;width:44px;height:44px;cursor:pointer;color:var(--muted)}
+label.f,legend{font-weight:600;font-size:15px;margin-top:10px}
+.opt{font-weight:400;color:var(--muted)}
+input[type=text],input[type=date],.amount-wrap{width:100%;font-size:16px;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel)}
+input:focus-visible,.amount-wrap:focus-within{outline:2px solid var(--ink);outline-offset:1px}
+.amount-wrap{display:flex;gap:8px;align-items:center;padding-block:6px}
+.amount-wrap span{font-weight:600;font-size:22px}
+.amount-wrap input{border:0;background:none;font-size:28px;font-weight:600;width:100%;padding:4px 0;outline:none}
+fieldset{border:0;padding:0;margin:0}
+.cat-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+@media (min-width:460px){.cat-pick{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pay-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.pick{display:flex;gap:8px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;min-height:48px;font-size:15px;line-height:1.2}
+.pay-pick .pick{justify-content:center;text-align:center}
+.pick input{position:absolute;opacity:0;pointer-events:none}
+.pick:has(input:checked){border-color:var(--ink);background:var(--panel);font-weight:600}
+.pick:has(input:focus-visible){outline:2px solid var(--ink)}
+.hint{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.err{margin:4px 0 0;font-size:14px;color:var(--danger)}
+.sheet-actions{display:flex;gap:12px;justify-content:space-between;margin-top:16px}
+.sheet-actions .primary{flex:1}
+.danger{background:none;border:1.5px solid var(--line);color:var(--danger);border-radius:12px;padding:12px 18px;font-weight:600;cursor:pointer}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));background:var(--btn);color:var(--btn-ink);border-radius:12px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;z-index:6;width:max-content;max-width:calc(100% - 32px)}
+.toast button{background:none;border:0;color:inherit;font-weight:600;text-decoration:underline;padding:10px;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>Cederberg trip spending</h1>
+    <div class="total" id="total">R 0,00</div>
+    <div class="total-sub">spent so far, 17 Dec to 2 Jan, accommodation already paid</div>
+    <p class="sync" id="sync">Saved on this phone</p>
+  </div>
+  <div class="scene" aria-hidden="true">
+    <svg viewBox="0 0 1200 160" preserveAspectRatio="xMidYMax slice">
+      <defs>
+        <radialGradient id="glow" cx="658" cy="78" r="440" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color:var(--glow)"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+        <linearGradient id="rock" x1="0" x2="1"><stop offset="0" stop-color="#ef9a5a"/><stop offset=".5" stop-color="#d06a36"/><stop offset="1" stop-color="#9a4022"/></linearGradient>
+        <linearGradient id="crag" x1="0" x2="1"><stop offset="0" stop-color="#b8673c"/><stop offset="1" stop-color="#6e3019"/></linearGradient>
+        <clipPath id="archClip"><path d="M572 106L567 82L574 60L586 44L606 32L640 25L684 25L716 31L738 45L749 64L746 84L752 106Z"/></clipPath>
+      </defs>
+      <rect width="1200" height="160" fill="url(#glow)"/>
+      <path fill="var(--far)" d="M0 112Q60 84 120 90T240 68Q300 62 350 86T470 74Q540 60 600 84T760 70Q820 56 880 80T1010 72Q1080 64 1130 88T1200 82V160H0Z"/>
+      <path fill="var(--mid)" d="M0 132Q150 110 300 124T540 118Q640 112 790 118T1000 122Q1100 112 1200 126V160H0Z"/>
+      <path fill="url(#crag)" d="M512 136L526 118L548 110L560 104L576 102L748 102L768 106L784 114L800 124L812 136Z"/>
+      <path fill="#5a2210" opacity=".25" d="M700 102L748 102L768 106L784 114L800 124L812 136L716 136Z"/>
+      <path fill="url(#rock)" fill-rule="evenodd" d="M572 106L567 82L574 60L586 44L606 32L640 25L684 25L716 31L738 45L749 64L746 84L752 106ZM601 106L603 85L612 67L631 55L659 52L687 58L705 74L711 92L713 106Z"/>
+      <g clip-path="url(#archClip)">
+        <path fill="#5a2210" opacity=".3" d="M716 18H770V112H722Z"/>
+        <path fill="#5a2210" opacity=".22" d="M601 106L603 85L612 67L631 55L659 52L687 58L705 74L711 92L713 106L704 106L700 86L686 68L660 62L634 65L616 78L610 106Z"/>
+        <g stroke="#6e2a14" stroke-width="1.6" opacity=".32" fill="none"><path d="M560 36H760M560 44H760M560 52H760M560 61H760M560 70H760M560 79H760M560 88H760M560 97H760"/></g>
+        <path fill="#ffe0b0" opacity=".4" d="M572 106L567 82L574 60L586 44L606 32L612 31L594 46L581 62L575 82L580 106Z"/>
+      </g>
+      <path fill="var(--near)" d="M0 160V140Q120 127 260 137T560 141Q700 129 860 141T1200 135V160Z"/>
+      <g id="shrubs"></g>
+    </svg>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Views">
+  <div class="wrap" role="tablist">
+    <button class="tab" role="tab" data-tab="summary" aria-controls="summary">Summary</button>
+    <button class="tab" role="tab" data-tab="itinerary" aria-controls="itinerary">Itinerary</button>
+    <button class="tab" role="tab" data-tab="log" aria-controls="log">Log</button>
+  </div>
+</nav>
+
+<main class="wrap">
+  <div class="panel" id="summary" role="tabpanel">
+    <div class="kpis">
+      <div class="kpi"><b id="kPetrol">R 0</b><span id="kPetrolSub">petrol and tolls</span></div>
+      <div class="kpi"><b id="kDay">–</b><span id="kDaySub">a day</span></div>
+      <div class="kpi"><b id="kCount">0</b><span>entries</span></div>
+    </div>
+    <div class="cols">
+      <section>
+        <h2>By category</h2>
+        <div class="cats" id="cats"></div>
+      </section>
+      <section>
+        <h2>Paid with</h2>
+        <div class="pay-split" id="paySplit"></div>
+        <div class="cats" id="pays"></div>
+        <p class="note">Tap any row to see those expenses in the log.</p>
+      </section>
+    </div>
+  </div>
+
+  <div class="panel" id="itinerary" role="tabpanel" hidden>
+    <ol class="route" id="route"></ol>
+  </div>
+
+  <div class="panel" id="log" role="tabpanel" hidden>
+    <div class="log-head">
+      <h2 id="logTitle">All expenses</h2>
+      <button class="link" id="clearFilter" hidden>Show all</button>
+    </div>
+    <div id="logList"></div>
+    <section class="backup">
+      <h2>Backup</h2>
+      <p class="note">Your entries are stored on this phone only. Save a backup now and then, for example by emailing it to yourself.</p>
+      <div class="backup-row">
+        <button class="ghost" id="bkSave">Save backup</button>
+        <button class="ghost" id="bkCsv">Export for Excel</button>
+        <label class="ghost" for="bkFile">Restore a backup</label>
+        <input type="file" id="bkFile" accept=".json,application/json" hidden>
+      </div>
+      <p class="hint" id="bkMsg"></p>
+      <p class="note" style="margin-top:20px">Running <b id="appVersion"></b>. Updates arrive on their own when you open the app with signal.</p>
+      <div class="backup-row"><button class="ghost" id="updBtn">Check for an update now</button></div>
+    </section>
+  </div>
+</main>
+
+<div class="addbar"><button class="primary" id="addBtn">Add expense</button></div>
+
+<div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="undoBtn">Undo</button></div>
+
+<dialog id="sheet">
+  <form id="form" novalidate>
+    <div class="sheet-head"><h2 id="sheetTitle">Add expense</h2><button type="button" class="x" id="closeBtn" aria-label="Close">×</button></div>
+    <label class="f" for="amount">Amount</label>
+    <div class="amount-wrap"><span>R</span><input id="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+    <p class="err" id="amountErr" hidden>Enter an amount above zero.</p>
+    <fieldset><legend>Category</legend><div class="cat-pick" id="catPick"></div></fieldset>
+    <fieldset><legend>Paid with</legend><div class="pay-pick" id="payPick"></div></fieldset>
+    <p class="err" id="payErr" hidden>Choose how you paid.</p>
+    <label class="f" for="desc">What was it? <span class="opt">optional</span></label>
+    <input id="desc" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Engen Clanwilliam, 48 litres">
+    <label class="f" for="date">Date</label>
+    <input id="date" type="date">
+    <p class="hint" id="dateHint"></p>
+    <div class="sheet-actions"><button type="button" class="danger" id="delBtn" hidden>Delete</button><button type="submit" class="primary">Save</button></div>
+  </form>
+</dialog>
+
+<script>
+{
+// Shown under Backup so you can tell whether an update has landed. Keep in step with CACHE in sw.js.
+const APP_VERSION='v1';
+const CATS=[
+  {k:'petrol',n:'Petrol & tolls'},
+  {k:'groceries',n:'Groceries'},
+  {k:'meals',n:'Meals out'},
+  {k:'tours',n:'Tours & activities'},
+  {k:'shopping',n:'Shopping'},
+  {k:'other',n:'Other'}
+];
+const CAT=Object.fromEntries(CATS.map(c=>[c.k,c]));
+const PAYS=[{k:'cash',n:'Cash'},{k:'debit',n:'Debit card'},{k:'credit',n:'Credit card'}];
+const PAY=Object.fromEntries(PAYS.map(p=>[p.k,p]));
+const payOf=e=>PAY[e.pay]?e.pay:'none';
+const START='2026-12-17',END='2027-01-02';
+const ITIN=[
+  {k:'britstown',n:'Britstown',d:'Thu 17 Dec',stay:'Trans-Kourou Country Lodge',days:[
+    {from:'2026-12-17',route:'Durban → Britstown',notes:'First night of the two-day, roughly 1 580 km drive to the Cederberg.'}]},
+  {k:'cederberg',n:'Cederberg',d:'18 to 20 Dec',stay:'Jamaka, chalet 11',days:[
+    {from:'2026-12-18',route:'Britstown → Jamaka',notes:'Option: arrive over Nieuwoudt Pass from the Algeria turn-off on the N7.'},
+    {from:'2026-12-19',route:'Cederberg',notes:'Cederberg Private Cellar and Brewery at Dwarsrivier.'},
+    {from:'2026-12-20',route:'Cederberg',notes:'Stadsaal Caves, Sevilla Rock Art Trail, Maltese Cross, Wolfberg Arch.'}]},
+  {k:'tulbagh',n:'Tulbagh',d:'Mon 21 Dec',stay:'Manley Wine Estate',days:[
+    {from:'2026-12-21',route:'Cederberg → Tulbagh, 148 km',notes:"The Baths hot springs near Citrusdal. Krone and Rijk's tastings, Oakhurst Olives, Buchanan's brewery."}]},
+  {k:'franschhoek',n:'Franschhoek',d:'Tue 22 Dec',stay:'Laragne at Happy Valley',days:[
+    {from:'2026-12-22',route:'Tulbagh → Franschhoek, 90 km',notes:'Via Wellington and Paarl. Babylonstoren, Franschhoek Wine Tram.'}]},
+  {k:'stanford',n:'Stanford',d:'23 to 27 Dec',stay:'Perskepit',days:[
+    {from:'2026-12-23',route:'Franschhoek → Stanford, 149 km',notes:"Lunch on a Stellenbosch wine farm. Peregrine Farm Stall after Sir Lowry's Pass."},
+    {from:'2026-12-24',to:'2026-12-27',route:'Stanford',notes:'Walker Bay Nature Reserve, Lady Stanford river cruise, Birkenhead Brewery.'}]},
+  {k:'capetown',n:'Cape Town',d:'28 Dec to 2 Jan',stay:'',days:[
+    {from:'2026-12-28',route:"Stanford → Cape Town via Betty's Bay",notes:'Stony Point penguin colony: R45 adults, R30 children, book with CapeNature.'},
+    {from:'2026-12-29',to:'2027-01-01',route:'Cape Town',notes:''},
+    {from:'2027-01-02',route:'Fly home to Durban',notes:''}]}
+];
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DKEY='cederberg.expenses.v1',LKEY='cederberg.lastpay.v1',BKEY='cederberg.lastbackup.v1';
+const TABS=['summary','itinerary','log'];
+const $=id=>document.getElementById(id);
+const load=(k,f)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseYmd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const dayLabel=s=>{const d=parseYmd(s);return `${WD[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`};
+const rangeLabel=(a,b)=>{if(!b)return dayLabel(a);const d=parseYmd(a);return `${WD[d.getDay()]} ${d.getDate()} to ${dayLabel(b)}`};
+const money=n=>'R '+n.toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2});
+const rands=n=>'R '+Math.round(n).toLocaleString('en-ZA');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYMAP={};
+ITIN.forEach(s=>s.days.forEach(d=>{for(let t=parseYmd(d.from),e=parseYmd(d.to||d.from);t<=e;t.setDate(t.getDate()+1))DAYMAP[ymd(t)]={stop:s.k,route:d.route}}));
+const stopOf=ds=>DAYMAP[ds]?DAYMAP[ds].stop:(ds<START?'pre':'post');
+const routeOf=ds=>DAYMAP[ds]?DAYMAP[ds].route:(ds<START?'Before the trip':'After the trip');
+const sum=a=>a.reduce((t,e)=>t+e.amount,0);
+
+let data=load(DKEY,{});
+let storageOk=true;
+let filter=null,editing=null,lastDeleted=null,toastTimer=null;
+
+const valid=e=>e&&typeof e.amount==='number'&&isFinite(e.amount)&&e.amount>0&&CAT[e.cat]&&typeof e.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(e.date);
+function items(){
+  return Object.entries(data).map(([id,d])=>Object.assign({id},d)).filter(valid);
+}
+function persist(){
+  try{localStorage.setItem(DKEY,JSON.stringify(data));storageOk=true}catch(e){storageOk=false}
+}
+function queue(op){
+  if(op.op==='set')data[op.id]=op.data;else delete data[op.id];
+  persist();render();
+}
+
+function syncText(){
+  if(!storageOk)return['This phone is not saving entries. Turn off private browsing and reopen the app.',true];
+  const b=load(BKEY,0),n=Object.keys(data).length;
+  if(n&&(!b||Date.now()-b>3*864e5))return[`Saved on this phone. ${b?'Last backup '+dayLabel(ymd(new Date(b))):'Not backed up yet'}, see the Log tab.`,true];
+  return[`Saved on this phone${b?', backed up '+dayLabel(ymd(new Date(b))):''}`,false];
+}
+
+function renderSummary(all,total,today){
+  const byCat={};CATS.forEach(c=>byCat[c.k]=0);all.forEach(e=>byCat[e.cat]+=e.amount);
+  $('kPetrol').textContent=rands(byCat.petrol);
+  $('kPetrolSub').textContent=total?`petrol and tolls, ${Math.round(byCat.petrol/total*100)}%`:'petrol and tolls';
+  let days=0;
+  if(today>=START){const last=today>END?END:today;days=Math.round((parseYmd(last)-parseYmd(START))/864e5)+1}
+  const tripSpend=sum(all.filter(e=>e.date>=START&&e.date<=END));
+  $('kDay').textContent=days?rands(tripSpend/days):'–';
+  $('kDaySub').textContent=days?`a day over ${days} day${days>1?'s':''}`:'a day, from 17 Dec';
+  $('kCount').textContent=all.length;
+  $('cats').innerHTML=CATS.map(c=>{
+    const v=byCat[c.k],pct=total?Math.round(v/total*100):0;
+    return `<button class="cat-row" data-kind="cat" data-k="${c.k}">
+      <span class="sw" style="background:var(--${c.k})"></span><span>${c.n}</span><span class="cat-pct">${pct}%</span><span class="cat-amt">${money(v)}</span>
+      <span class="cat-track"><span style="width:${total?v/total*100:0}%;background:var(--${c.k})"></span></span></button>`;
+  }).join('');
+  const byPay={cash:0,debit:0,credit:0,none:0};all.forEach(e=>byPay[payOf(e)]+=e.amount);
+  const payRows=[...PAYS,{k:'none',n:'Not recorded'}].filter(p=>p.k!=='none'||byPay.none);
+  $('paySplit').innerHTML=payRows.filter(p=>byPay[p.k]).map(p=>`<i class="pay-${p.k}" style="flex:${byPay[p.k]}" title="${p.n} ${money(byPay[p.k])}"></i>`).join('');
+  $('pays').innerHTML=payRows.map(p=>{
+    const v=byPay[p.k],pct=total?Math.round(v/total*100):0;
+    return `<button class="cat-row" data-kind="pay" data-k="${p.k}"><span class="sw pay-${p.k}"></span><span>${p.n}</span><span class="cat-pct">${pct}%</span><span class="cat-amt">${money(v)}</span></button>`;
+  }).join('');
+}
+
+function renderItinerary(all,today){
+  const byStop={},byDay={};
+  all.forEach(e=>{
+    const s=stopOf(e.date);
+    if(!byStop[s])byStop[s]={t:0,c:{}};
+    byStop[s].t+=e.amount;byStop[s].c[e.cat]=(byStop[s].c[e.cat]||0)+e.amount;
+    byDay[e.date]=(byDay[e.date]||0)+e.amount;
+  });
+  const max=Math.max(1,...ITIN.map(s=>byStop[s.k]?byStop[s.k].t:0));
+  const here=today>=START&&today<=END?stopOf(today):null;
+  const extra=(k,n)=>byStop[k]?`<li class="extra"><span>${n}</span><b>${rands(byStop[k].t)}</b></li>`:'';
+  $('route').innerHTML=extra('pre','Spent before the trip')+
+    `<li class="stop has"><span class="pin"></span><div class="stop-line"><span class="stop-name">Durban</span><span class="stop-when">depart Thu 17 Dec</span></div></li>`+
+    ITIN.map(s=>{
+      const b=byStop[s.k]||{t:0,c:{}};
+      const segs=CATS.filter(c=>b.c[c.k]).map(c=>`<i style="flex:${b.c[c.k]};background:var(--${c.k})" title="${esc(c.n)} ${money(b.c[c.k])}"></i>`).join('');
+      const days=s.days.map(d=>{
+        let amt=0,now=false;
+        for(let t=parseYmd(d.from),e=parseYmd(d.to||d.from);t<=e;t.setDate(t.getDate()+1)){const k=ymd(t);amt+=byDay[k]||0;if(k===today)now=true}
+        return `<div class="dr${now?' now':''}"><span class="dr-date">${rangeLabel(d.from,d.to)}${now?', today':''}</span><span class="dr-amt${amt?'':' zero'}">${amt?rands(amt):'–'}</span>
+          <span class="dr-route">${d.route}</span>${d.notes?`<span class="dr-notes">${d.notes}</span>`:''}</div>`;
+      }).join('');
+      return `<li class="stop${b.t?' has':''}${here===s.k?' here':''}"><span class="pin"></span>
+        <div class="stop-line"><span class="stop-name">${s.n}</span><span class="stop-when">${s.d}</span><span class="stop-amt">${b.t?rands(b.t):'–'}</span></div>
+        ${s.stay?`<div class="stop-sub">Staying at ${s.stay}</div>`:''}
+        <div class="track"><div class="fill" style="width:${b.t/max*100}%">${segs}</div></div>
+        <div class="days">${days}</div></li>`;
+    }).join('')+extra('post','Spent after the trip');
+}
+
+function renderLog(all,today){
+  const fname=!filter?'All expenses':filter.kind==='cat'?CAT[filter.k].n:filter.k==='none'?'Payment not recorded':'Paid by '+PAY[filter.k].n.toLowerCase();
+  $('logTitle').textContent=fname;
+  $('clearFilter').hidden=!filter;
+  const shown=!filter?all:all.filter(e=>filter.kind==='cat'?e.cat===filter.k:payOf(e)===filter.k);
+  if(!shown.length){
+    $('logList').innerHTML=`<p class="empty">${filter?'Nothing here yet.':'Nothing logged yet. Tap Add expense after your first fill-up.'}</p>`;
+    return;
+  }
+  const byDay={};shown.forEach(e=>(byDay[e.date]=byDay[e.date]||[]).push(e));
+  const yest=ymd(new Date(Date.now()-864e5));
+  $('logList').innerHTML=Object.keys(byDay).sort().reverse().map(ds=>{
+    const list=byDay[ds].sort((a,b)=>(b.created||0)-(a.created||0));
+    const label=ds===today?'Today':ds===yest?'Yesterday':dayLabel(ds);
+    return `<div class="day"><span class="day-date">${esc(label)}</span><span class="day-route">${esc(routeOf(ds))}</span><span class="day-amt">${money(sum(list))}</span></div>`+
+      list.map(e=>`<button class="item" data-id="${esc(e.id)}"><span class="dot" style="background:var(--${e.cat})"></span>
+        <span class="item-main"><span class="item-desc">${esc(e.desc||CAT[e.cat].n)}</span><span class="item-cat">${esc(CAT[e.cat].n)}${PAY[e.pay]?' · '+PAY[e.pay].n:''}</span></span>
+        <span class="item-amt">${money(e.amount)}</span></button>`).join('');
+  }).join('');
+}
+
+function render(){
+  const all=items(),total=sum(all),today=ymd(new Date());
+  $('total').textContent=money(total);
+  const [st,warn]=syncText();$('sync').textContent=st;$('sync').classList.toggle('warn',warn);
+  renderSummary(all,total,today);
+  renderItinerary(all,today);
+  renderLog(all,today);
+}
+
+function showTab(t){
+  TABS.forEach(x=>{$(x).hidden=x!==t});
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));
+}
+const hashTab=()=>{const h=location.hash.slice(1);return TABS.includes(h)?h:'summary'};
+function goTab(t){
+  showTab(t);
+  try{if(location.hash.slice(1)!==t)location.hash=t}catch(e){}
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>goTab(b.dataset.tab)));
+window.addEventListener('hashchange',()=>showTab(hashTab()));
+
+$('catPick').innerHTML=CATS.map(c=>`<label class="pick"><input type="radio" name="cat" value="${c.k}"><span class="sw" style="background:var(--${c.k})"></span>${c.n}</label>`).join('');
+$('payPick').innerHTML=PAYS.map(p=>`<label class="pick"><input type="radio" name="pay" value="${p.k}">${p.n}</label>`).join('');
+const sheet=$('sheet'),form=$('form');
+function setHint(){const d=$('date').value;$('dateHint').textContent=d?routeOf(d):''}
+function openSheet(e){
+  editing=e||null;
+  $('sheetTitle').textContent=e?'Edit expense':'Add expense';
+  $('amount').value=e?e.amount.toFixed(2).replace('.',','):'';
+  $('desc').value=e?e.desc||'':'';
+  $('date').value=e?e.date:ymd(new Date());
+  form.cat.value=e?e.cat:(form.cat.value||'petrol');
+  const want=e?e.pay:load(LKEY,'');
+  form.querySelectorAll('input[name=pay]').forEach(r=>{r.checked=r.value===want});
+  $('delBtn').hidden=!e;$('amountErr').hidden=true;$('payErr').hidden=true;setHint();
+  sheet.showModal();
+  if(!e)setTimeout(()=>$('amount').focus(),50);
+}
+function parseAmount(s){
+  s=s.replace(/[\sR]/gi,'');
+  s=s.includes(',')&&s.includes('.')?s.replace(/,/g,''):s.replace(',','.');
+  const n=Number(s);return isFinite(n)?Math.round(n*100)/100:NaN;
+}
+function toast(msg,undo){
+  $('toastMsg').textContent=msg;$('undoBtn').hidden=!undo;$('toast').hidden=false;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').hidden=true},6000);
+}
+
+$('addBtn').addEventListener('click',()=>openSheet());
+$('closeBtn').addEventListener('click',()=>sheet.close());
+sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.close()});
+$('date').addEventListener('input',setHint);
+form.addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const amount=parseAmount($('amount').value);
+  if(!(amount>0)){$('amountErr').hidden=false;$('amount').focus();return}
+  const pay=form.pay.value;
+  if(!PAY[pay]){$('payErr').hidden=false;return}
+  store(LKEY,pay);
+  const now=Date.now();
+  const data={amount,cat:form.cat.value||'other',pay,desc:$('desc').value.trim().slice(0,80),date:$('date').value||ymd(new Date()),created:editing?(editing.created||now):now,updated:now};
+  const id=editing?editing.id:now.toString(36)+Math.random().toString(36).slice(2,7);
+  queue({op:'set',id,data});
+  sheet.close();
+  toast(editing?'Expense updated':`${money(amount)} saved`,false);
+});
+$('delBtn').addEventListener('click',()=>{
+  if(!editing)return;
+  const {id,...rest}=editing;
+  lastDeleted={id,data:rest};
+  queue({op:'del',id});
+  sheet.close();
+  toast('Expense deleted',true);
+});
+$('undoBtn').addEventListener('click',()=>{
+  if(lastDeleted){queue({op:'set',id:lastDeleted.id,data:lastDeleted.data});lastDeleted=null}
+  $('toast').hidden=true;
+});
+$('logList').addEventListener('click',e=>{
+  const b=e.target.closest('.item');if(!b)return;
+  const it=items().find(x=>x.id===b.dataset.id);if(it)openSheet(it);
+});
+const toLog=e=>{
+  const b=e.target.closest('.cat-row');if(!b)return;
+  filter={kind:b.dataset.kind,k:b.dataset.k};render();goTab('log');
+};
+$('cats').addEventListener('click',toLog);
+$('pays').addEventListener('click',toLog);
+$('clearFilter').addEventListener('click',()=>{filter=null;render()});
+async function shareOrDownload(name,type,text){
+  const blob=new Blob([text],{type});
+  try{
+    const file=new File([blob],name,{type});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return true}
+  }catch(e){if(e&&e.name==='AbortError')return false}
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+  return true;
+}
+const bkMsg=t=>{$('bkMsg').textContent=t};
+$('bkSave').addEventListener('click',async()=>{
+  const body=JSON.stringify({app:'cederberg-trip-spending',version:1,saved:new Date().toISOString(),expenses:data},null,1);
+  if(await shareOrDownload(`cederberg-trip-backup-${ymd(new Date())}.json`,'application/json',body)){
+    store(BKEY,Date.now());bkMsg(`Backup of ${items().length} entries saved.`);render();
+  }
+});
+$('bkCsv').addEventListener('click',()=>{
+  const q=v=>{const s=String(v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const rows=items().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.created||0)-(b.created||0))
+    .map(e=>[e.date,routeOf(e.date),CAT[e.cat].n,PAY[e.pay]?PAY[e.pay].n:'',e.desc||'',e.amount.toFixed(2)].map(q).join(','));
+  shareOrDownload(`cederberg-trip-spending-${ymd(new Date())}.csv`,'text/csv','﻿'+['Date,Where,Category,Paid with,Description,Amount (R)',...rows].join('\r\n'));
+});
+$('bkFile').addEventListener('change',async ev=>{
+  const f=ev.target.files&&ev.target.files[0];ev.target.value='';
+  if(!f)return;
+  try{
+    const obj=JSON.parse(await f.text());
+    const src=obj&&obj.expenses&&typeof obj.expenses==='object'?obj.expenses:null;
+    if(!src)throw new Error('not a backup');
+    let n=0;
+    for(const [id,e] of Object.entries(src)){
+      if(!/^[\w.-]{1,40}$/.test(id)||!valid(e))continue;
+      data[id]={amount:Math.round(e.amount*100)/100,cat:e.cat,pay:PAY[e.pay]?e.pay:undefined,desc:String(e.desc||'').slice(0,80),date:e.date,created:Number(e.created)||Date.now(),updated:Number(e.updated)||Date.now()};
+      n++;
+    }
+    persist();render();
+    bkMsg(n?`Restored ${n} entr${n===1?'y':'ies'} from the backup.`:'That backup had no entries in it.');
+  }catch(e){bkMsg("That file isn't a Trip Spend backup.")}
+});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+$('appVersion').textContent=APP_VERSION;
+let swReg=null,reloadingForUpdate=false,lastUpdateCheck=0;
+function checkForUpdate(quiet=true){
+  if(!swReg||!navigator.onLine)return Promise.resolve(false);
+  if(quiet&&Date.now()-lastUpdateCheck<60000)return Promise.resolve(false);
+  lastUpdateCheck=Date.now();
+  return swReg.update().then(()=>true).catch(()=>false);
+}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  const hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(hadController&&!reloadingForUpdate&&!sheet.open){reloadingForUpdate=true;location.reload()}
+  });
+  navigator.serviceWorker.register('sw.js').then(r=>{swReg=r;return r.update()}).catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkForUpdate()});
+  addEventListener('online',()=>checkForUpdate());
+}
+$('updBtn').addEventListener('click',async()=>{
+  const b=$('updBtn');
+  if(!navigator.onLine){toast('No signal. Try again when you have it.',false);return}
+  b.textContent='Checking…';
+  await checkForUpdate(false);
+  setTimeout(()=>{if(!reloadingForUpdate){b.textContent='Check for an update now';toast(`On the latest version (${APP_VERSION})`,false)}},3000);
+});
+
+{
+  let s=20261217;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  let g='';
+  for(let i=0;i<90;i++){
+    const x=rnd()*1200,y=140+rnd()*14,r=5+rnd()*10;
+    g+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(r*1.3).toFixed(1)}" ry="${r.toFixed(1)}" fill="var(--near)"/>`;
+    if(rnd()<.35)g+=`<ellipse cx="${(x-r*.4).toFixed(1)}" cy="${(y-r*.45).toFixed(1)}" rx="${(r*.6).toFixed(1)}" ry="${(r*.35).toFixed(1)}" fill="var(--mid)" opacity=".8"/>`;
+    if(rnd()<.08)g+=`<circle cx="${x.toFixed(1)}" cy="${(y-r*.8).toFixed(1)}" r="3.2" fill="#d9536f"/>`;
+  }
+  $('shrubs').innerHTML=g;
+}
+showTab(hashTab());
+render();
+}
+</script>
+</body>
+</html>
