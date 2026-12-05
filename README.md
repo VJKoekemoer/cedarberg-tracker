@@ -4,7 +4,7 @@ An offline expense tracker for the Durban to Cape Town road trip via the Cederbe
 Everything is stored on your own phone, so it works at Jamaka with no signal. Nothing is
 sent anywhere unless you tap the backup button yourself.
 
-Live at **https://vjkoekemoer.github.io/cederberg-tracker/**
+Live at **https://vjkoekemoer.github.io/cedarberg-tracker/**
 
 ## Getting it onto your phone
 
